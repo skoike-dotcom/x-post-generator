@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X投稿ジェネレーター｜小池祥悟</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    padding: 32px 0 24px;
+  }
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+  header p {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #666;
+  }
+
+  .api-setup {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .api-setup.show { display: block; }
+  .api-setup h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1d9bf0;
+    margin-bottom: 12px;
+  }
+  .api-input-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .api-input-group input {
+    flex: 1;
+    background: #0f0f0f;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #e8e8e8;
+    font-size: 12px;
+  }
+  .api-input-group input::placeholder { color: #444; }
+  .api-input-group button {
+    background: #1d9bf0;
+    border: none;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .api-input-group button:hover { opacity: 0.9; }
+  .api-status {
+    font-size: 12px;
+    color: #3ecf8e;
+  }
+  .api-status.error { color: #f4a724; }
+
+  .profile-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #141414;
+    border: 1px solid #222;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .profile-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d9bf0, #7856ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .profile-info { flex: 1; }
+  .profile-name { font-size: 14px; font-weight: 700; color: #fff; }
+  .profile-handle { font-size: 12px; color: #555; margin-top: 2px; }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .tag {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: #aaa;
+  }
+
+  .generate-btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #1d9bf0, #7856ff);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-bottom: 28px;
+  }
+  .generate-btn:hover { opacity: 0.9; }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .api-key-btn {
+    font-size: 12px;
+    padding: 8px 12px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    color: #aaa;
+    cursor: pointer;
+    margin-bottom: 24px;
+    transition: all 0.15s;
+  }
+  .api-key-btn:hover {
+    border-color: #1d9bf0;
+    color: #1d9bf0;
+  }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 32px;
+    color: #555;
+    font-size: 14px;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #222;
+    border-top-color: #1d9bf0;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .posts-grid { display: flex; flex-direction: column; gap: 16px; }
+
+  .post-card {
+    background: #141414;
+    border: 1px solid #222;
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .post-slot {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1d9bf0;
+    background: rgba(29,155,240,0.1);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .post-theme { font-size: 11px; color: #555; }
+  .post-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #e0e0e0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .post-footer {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .char-count { font-size: 12px; color: #444; }
+  .char-count.warn { color: #f4a724; }
+  .copy-btn {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #aaa;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: #1d9bf0; color: #1d9bf0; }
+  .copy-btn.copied { border-color: #3ecf8e; color: #3ecf8e; }
+
+  .tip {
+    margin-top: 24px;
+    padding: 14px 16px;
+    background: #111;
+    border: 1px solid #1e1e1e;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #555;
+    text-align: center;
+    line-height: 1.6;
+  }
+  .tip strong { color: #777; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>✦ X 投稿ジェネレーター</h1>
+    <p>小池祥悟さんらしい言葉で、今日の3本を生成</p>
+  </header>
+
+  <div class="api-setup" id="apiSetup">
+    <h3>🔑 Anthropic APIキーを設定</h3>
+    <div class="api-input-group">
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-xxxxx..." />
+      <button onclick="saveApiKey()">保存</button>
+    </div>
+    <div class="api-status" id="apiStatus"></div>
+  </div>
+
+  <button class="api-key-btn" id="apiKeyToggle" onclick="toggleApiSetup()">
+    🔑 APIキーを設定・変更
+  </button>
+
+  <div class="profile-bar">
+    <div class="profile-avatar">🙂</div>
+    <div class="profile-info">
+      <div class="profile-name">小池祥悟／ICS-net(株)代表取締役</div>
+      <div class="profile-handle">@shogo_koike · 起業8期目 · 長野</div>
+    </div>
+  </div>
+
+  <div class="tags">
+    <span class="tag">💼 スタートアップ</span>
+    <span class="tag">🍱 食品ロス削減</span>
+    <span class="tag">🤖 AI・テクノロジー</span>
+    <span class="tag">🌿 農業・環境</span>
+    <span class="tag">💬 赤裸々・共感系</span>
+    <span class="tag">📅 朝・昼・夜</span>
+  </div>
+
+  <button class="generate-btn" id="genBtn" onclick="generatePosts()">
+    ✦ 今日の投稿3本を生成する
+  </button>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    小池さんらしい言葉を考えています…
+  </div>
+
+  <div class="posts-grid" id="postsGrid"></div>
+
+  <div class="tip" id="tip" style="display:none">
+    <strong>💡 投稿のコツ</strong><br>
+    朝7〜9時・昼12時・夜20〜22時に投稿するとエンゲージメントが上がります。<br>
+    コピーしてXに貼り付けるだけでOK！
+  </div>
+</div>
+
+<script>
+const SLOTS = [
+  { label: "🌅 朝イチ（7〜9時）", key: "morning" },
+  { label: "☀️ 昼（12〜13時）", key: "noon" },
+  { label: "🌙 夜（20〜22時）", key: "night" }
+];
+
+// ページロード時にAPIキーの状態をチェック
+window.addEventListener('load', () => {
+  checkApiKey();
+});
+
+function checkApiKey() {
+  const apiKey = localStorage.getItem('anthropicApiKey');
+  const setup = document.getElementById('apiSetup');
+  const status = document.getElementById('apiStatus');
+  
+  if (apiKey) {
+    setup.classList.remove('show');
+    status.textContent = '✓ APIキーが設定されています';
+    status.className = 'api-status';
+  } else {
+    setup.classList.add('show');
+    status.textContent = 'APIキーを入力してください';
+    status.className = 'api-status error';
+  }
+}
+
+function toggleApiSetup() {
+  const setup = document.getElementById('apiSetup');
+  setup.classList.toggle('show');
+  if (setup.classList.contains('show')) {
+    document.getElementById('apiKeyInput').focus();
+  }
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const status = document.getElementById('apiStatus');
+  
+  if (!key) {
+    status.textContent = 'APIキーを入力してください';
+    status.className = 'api-status error';
+    return;
+  }
+  
+  if (!key.startsWith('sk-ant-')) {
+    status.textContent = '無効なAPIキー形式です（sk-ant- で始まる必要があります）';
+    status.className = 'api-status error';
+    return;
+  }
+  
+  localStorage.setItem('anthropicApiKey', key);
+  document.getElementById('apiKeyInput').value = '';
+  status.textContent = '✓ APIキーが保存されました！';
+  status.className = 'api-status';
+  
+  setTimeout(() => {
+    document.getElementById('apiSetup').classList.remove('show');
+  }, 1500);
+}
+
+async function generatePosts() {
+  const apiKey = localStorage.getItem('anthropicApiKey');
+  
+  if (!apiKey) {
+    alert('先にAPIキーを設定してください');
+    document.getElementById('apiSetup').classList.add('show');
+    return;
+  }
+
+  const btn = document.getElementById('genBtn');
+  const loading = document.getElementById('loading');
+  const grid = document.getElementById('postsGrid');
+  const tip = document.getElementById('tip');
+
+  btn.disabled = true;
+  loading.style.display = 'block';
+  grid.innerHTML = '';
+  tip.style.display = 'none';
+
+  const today = new Date().toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'long' });
+
+  const prompt = `あなたは小池祥悟（@shogo_koike）本人として投稿文を書くプロです。
+今日（${today}）のXへの投稿を朝・昼・夜の3本作ってください。
+
+【小池祥悟のプロフィール】
+- ICS-net株式会社 代表取締役（起業8期目）
+- 食品開発向け原料検索サービス「シェアシマ」運営
+- 長野県長野市在住
+- 40過ぎて起業／資金調達／食品ロス削減がライフワーク
+- 農業（ネギ・竹林整備など）もやっている
+- 家が火事になった経験あり（2022年）
+
+【文体の特徴（必ず守ること）】
+- 短い文を改行で区切るリズム感
+- 「。。。」を使う（「…」ではなく）
+- 飾らない正直な言葉（「やりきるのみ！」「重々承知」など）
+- 失敗・苦労もそのまま書く
+- 重い話も最後は前向きに締める
+- 絵文字は控えめ（多用しない）
+- ハッシュタグは1〜2個まで
+
+【テーマローテーション】
+- 朝：ビジネス・起業・スタートアップの気づき
+- 昼：食品・環境・社会課題（シェアシマ含む）
+- 夜：日常・ライフスタイル・正直な本音
+
+【条件】
+- 各投稿は140文字以内
+- 読んだ人が「わかる」「応援したい」と思う内容
+- 小池さん本人が書いたと信じられるリアルな文体で
+
+必ずJSONのみで返してください。前後に説明文やコードブロック記号は不要です。
+形式：
+[
+  {"slot":"morning","theme":"テーマ名","text":"投稿本文"},
+  {"slot":"noon","theme":"テーマ名","text":"投稿本文"},
+  {"slot":"night","theme":"テーマ名","text":"投稿本文"}
+]`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.error?.message || 'API error');
+    }
+
+    const data = await res.json();
+    let raw = data.content.map(b => b.text || "").join("").trim();
+    raw = raw.replace(/```json|```/g, "").trim();
+    const posts = JSON.parse(raw);
+
+    posts.forEach((post, i) => {
+      const slot = SLOTS[i] || SLOTS[0];
+      const len = post.text.length;
+      const card = document.createElement('div');
+      card.className = 'post-card';
+      card.innerHTML = `
+        <div class="post-meta">
+          <span class="post-slot">${slot.label}</span>
+          <span class="post-theme">${post.theme}</span>
+        </div>
+        <div class="post-text">${escapeHtml(post.text)}</div>
+        <div class="post-footer">
+          <span class="char-count ${len > 120 ? 'warn' : ''}">${len} / 140文字</span>
+          <button class="copy-btn" onclick="copyPost(this, ${JSON.stringify(post.text)})">コピー</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    tip.style.display = 'block';
+  } catch (e) {
+    console.error('Error:', e);
+    let errorMsg = 'エラーが発生しました。';
+    if (e.message.includes('401')) {
+      errorMsg = 'APIキーが無効です。設定を確認してください。';
+    } else if (e.message.includes('429')) {
+      errorMsg = 'API呼び出し制限に達しました。しばらく待ってから試してください。';
+    } else {
+      errorMsg = e.message || errorMsg;
+    }
+    grid.innerHTML = `<div style="color:#f44;text-align:center;padding:20px;font-size:14px;">${errorMsg}</div>`;
+  }
+
+  loading.style.display = 'none';
+  btn.disabled = false;
+  btn.textContent = '✦ もう一度生成する';
+}
+
+function copyPost(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ コピー済';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'コピー';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
